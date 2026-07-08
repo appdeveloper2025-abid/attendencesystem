@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="Student Attendance Management System — offline PWA" />
+  <meta name="theme-color" content="#1976d2" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Attendance" />
+  <title>Student Attendance System</title>
+
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="manifest.json" />
+
+  <!-- Favicon & Apple touch icon -->
+  <link rel="icon" type="image/png" href="icons/logo.png" />
+  <link rel="apple-touch-icon" href="icons/logo.png" />
+
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+<div id="app">
+
+  <!-- ══════════════════════════════════════
+       SIDEBAR
+  ══════════════════════════════════════ -->
+  <aside class="sidebar" id="sidebar">
+
+    <!-- Logo -->
+    <div class="sidebar-logo">
+      <div class="logo-circle">
+        <img src="icons/logo.png" alt="Logo" class="logo-img" />
+      </div>
+      <div class="logo-text">
+        <span id="sidebarSchoolName">My School</span>
+        <span>Attendance System</span>
+      </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="sidebar-nav">
+
+      <div class="nav-section-label">Main</div>
+
+      <div class="nav-item active" data-page="dashboard">
+        <span class="nav-icon">🏠</span>
+        <span class="nav-label">Dashboard</span>
+      </div>
+
+      <div class="nav-item" data-page="students">
+        <span class="nav-icon">👨‍🎓</span>
+        <span class="nav-label">Students</span>
+      </div>
+
+      <div class="nav-item" data-page="attendance">
+        <span class="nav-icon">✅</span>
+        <span class="nav-label">Attendance</span>
+      </div>
+
+      <div class="nav-section-label">Analytics</div>
+
+      <div class="nav-item" data-page="reports">
+        <span class="nav-icon">📊</span>
+        <span class="nav-label">Reports</span>
+      </div>
+
+      <div class="nav-section-label">System</div>
+
+      <div class="nav-item" data-page="settings">
+        <span class="nav-icon">⚙️</span>
+        <span class="nav-label">Settings</span>
+      </div>
+
+      <!-- PWA Install Button (hidden until prompt fires) -->
+      <div class="nav-item" id="installBtn" style="display:none;margin-top:auto;
+           background:linear-gradient(135deg,rgba(108,99,255,0.2),rgba(255,107,157,0.1));
+           border:1px solid rgba(108,99,255,0.4)">
+        <span class="nav-icon">📲</span>
+        <span class="nav-label">Install App</span>
+      </div>
+
+    </nav>
+
+    <!-- Sidebar Footer -->
+    <div class="sidebar-footer">
+      <div class="sidebar-date">
+        <strong id="liveClock">00:00</strong>
+        Offline · Local Storage
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- Sidebar overlay (mobile) -->
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <!-- ══════════════════════════════════════
+       MAIN CONTENT
+  ══════════════════════════════════════ -->
+  <div class="main-content">
+
+    <!-- ── Topbar ── -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu">
+          <span class="bar"></span>
+          <span class="bar"></span>
+          <span class="bar"></span>
+        </button>
+        <div class="topbar-logo-circle">
+          <img src="icons/logo.png" alt="Logo" />
+        </div>
+        <div class="page-title" id="pageTitle">Dashboard</div>
+      </div>
+      <div class="topbar-right">
+        <div class="topbar-date-chip" id="topbarDate">Loading…</div>
+        <div class="topbar-avatar" title="Settings" onclick="Router.go('settings')">👤</div>
+      </div>
+    </header>
+
+    <!-- ══════════════════════════════════════
+         PAGE: DASHBOARD
+    ══════════════════════════════════════ -->
+    <main class="page-content">
+
+      <!-- ── DASHBOARD ── -->
+      <section class="page active" id="page-dashboard">
+
+        <!-- Stat Cards -->
+        <div class="stats-grid">
+
+          <div class="stat-card blue">
+            <div class="stat-icon">👨🎓</div>
+            <div class="stat-value" id="statTotal">0</div>
+            <div class="stat-label">Total Students</div>
+            <div class="stat-trend up">↑ Enrolled</div>
+          </div>
+
+          <div class="stat-card green">
+            <div class="stat-icon">✅</div>
+            <div class="stat-value" id="statPresent">0</div>
+            <div class="stat-label">Present Today</div>
+            <div class="stat-trend up">↑ Today</div>
+          </div>
+
+          <div class="stat-card pink">
+            <div class="stat-icon">❌</div>
+            <div class="stat-value" id="statAbsent">0</div>
+            <div class="stat-label">Absent Today</div>
+            <div class="stat-trend down">↓ Today</div>
+          </div>
+
+          <div class="stat-card orange">
+            <div class="stat-icon">⏳</div>
+            <div class="stat-value" id="statUnmarked">0</div>
+            <div class="stat-label">Not Marked</div>
+            <div class="stat-trend" style="color:var(--text-muted)">→ Pending</div>
+          </div>
+
+        </div>
+
+        <!-- Charts Row -->
+        <div class="dash-chart-row" style="display:grid;grid-template-columns:1fr 2fr;gap:var(--gap-md)">
+
+          <!-- Attendance Rate Ring -->
+          <div class="card" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--gap-md)">
+            <div class="card-title" style="font-size:var(--fs-sm)">📈 Today's Rate</div>
+            <div class="progress-ring" id="dashRing"></div>
+          </div>
+
+          <!-- Weekly Bar Chart -->
+          <div class="card" style="grid-column:span 2">
+            <div class="card-header">
+              <div>
+                <div class="card-title">📅 This Week</div>
+                <div class="card-subtitle">Daily present count</div>
+              </div>
+            </div>
+            <div class="chart-canvas-wrap">
+              <div id="weeklyBarChart"></div>
+            </div>
+            <div class="chart-legend">
+              <div class="legend-item"><div class="legend-dot" style="background:#6c63ff"></div>Present</div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Monthly Donut + Recent Activity -->
+        <div class="dash-bottom-row" style="display:grid;grid-template-columns:260px 1fr;gap:var(--gap-md)">
+
+          <!-- Monthly Donut -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">🗓️ This Month</div>
+                <div class="card-subtitle">Status breakdown</div>
+              </div>
+            </div>
+            <div class="chart-canvas-wrap" style="display:flex;justify-content:center">
+              <div id="monthDonut" style="width:160px;height:160px"></div>
+            </div>
+            <div class="chart-legend" style="flex-direction:column;margin-top:var(--gap-md)">
+              <div class="legend-item"><div class="legend-dot" style="background:#2ed573"></div>Present</div>
+              <div class="legend-item"><div class="legend-dot" style="background:#ff4757"></div>Absent</div>
+              <div class="legend-item"><div class="legend-dot" style="background:#ffa502"></div>Late</div>
+              <div class="legend-item"><div class="legend-dot" style="background:#1e90ff"></div>Leave</div>
+            </div>
+          </div>
+
+          <!-- Recent Activity -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🕐 Recent Activity</div>
+              <button class="btn btn-ghost btn-sm" onclick="Router.go('attendance')">Mark Today →</button>
+            </div>
+            <div id="recentActivity" style="display:flex;flex-direction:column;gap:4px"></div>
+          </div>
+
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="card">
+          <div class="card-title" style="margin-bottom:var(--gap-lg)">⚡ Quick Actions</div>
+          <div style="display:flex;flex-wrap:wrap;gap:var(--gap-md)">
+            <button class="btn btn-primary" onclick="Router.go('attendance')">✅ Mark Attendance</button>
+            <button class="btn btn-accent"  onclick="Router.go('students');openAddStudent()">➕ Add Student</button>
+            <button class="btn btn-ghost"   onclick="Router.go('reports')">📊 View Reports</button>
+            <button class="btn btn-ghost"   onclick="exportCSV('daily')">⬇️ Export Today</button>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ── STUDENTS PAGE ── -->
+      <section class="page" id="page-students">
+
+        <!-- Header Row -->
+        <div class="card" style="padding:var(--gap-lg)">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--gap-md)">
+            <div>
+              <div class="card-title">👨🎓 Student Management</div>
+              <div class="card-subtitle" id="studentCount">0 students</div>
+            </div>
+            <button class="btn btn-primary" onclick="openAddStudent()">➕ Add Student</button>
+          </div>
+          <div class="divider"></div>
+          <!-- Search -->
+          <div class="search-bar">
+            <div class="search-input-wrap">
+              <span class="search-icon">🔍</span>
+              <input type="text" id="studentSearch" placeholder="Search by name, roll or class…" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Table -->
+        <div class="card" style="padding:0;overflow:hidden">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Student</th>
+                  <th>Roll No.</th>
+                  <th>Class</th>
+                  <th>Gender</th>
+                  <th>Attendance</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="studentTableBody">
+                <tr><td colspan="7">
+                  <div class="empty-state">
+                    <div class="empty-icon shimmer" style="width:56px;height:56px;border-radius:50%"></div>
+                  </div>
+                </td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ══ MODAL: Add / Edit Student ══ -->
+      <div class="modal-backdrop" id="studentModal">
+        <div class="modal">
+          <div class="modal-header">
+            <div class="modal-title" id="studentFormTitle">➕ Add New Student</div>
+            <button class="modal-close" onclick="Modal.close('studentModal')">✕</button>
+          </div>
+          <div class="modal-body">
+            <input type="hidden" id="studentFormId" />
+            <form id="studentForm" onsubmit="event.preventDefault();saveStudent()">
+              <div class="form-grid">
+
+                <div class="form-group">
+                  <label class="form-label">Full Name <span class="required">*</span></label>
+                  <div class="input-wrap">
+                    <span class="input-icon">👤</span>
+                    <input class="form-input" type="text" id="sName" placeholder="e.g. Ahmed Khan" required />
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">Roll Number <span class="required">*</span></label>
+                  <div class="input-wrap">
+                    <span class="input-icon">#</span>
+                    <input class="form-input" type="text" id="sRoll" placeholder="e.g. 001" required />
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">Class <span class="required">*</span></label>
+                  <select class="form-select" id="studentClass"></select>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">Gender</label>
+                  <select class="form-select" id="sGender">
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">Phone</label>
+                  <div class="input-wrap">
+                    <span class="input-icon">📞</span>
+                    <input class="form-input" type="tel" id="sPhone" placeholder="+92 300 0000000" />
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">Email</label>
+                  <div class="input-wrap">
+                    <span class="input-icon">📧</span>
+                    <input class="form-input" type="email" id="sEmail" placeholder="student@email.com" />
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">Join Date</label>
+                  <input class="form-input" type="date" id="sJoinDate" />
+                </div>
+
+                <div class="form-group full">
+                  <label class="form-label">Address</label>
+                  <textarea class="form-textarea" id="sAddress" placeholder="Home address (optional)" rows="2"></textarea>
+                </div>
+
+              </div>
+            </form>
+          </div>
+          <div class="modal-footer">
+            <button class="btn btn-ghost" onclick="Modal.close('studentModal')">Cancel</button>
+            <button class="btn btn-primary" onclick="saveStudent()">💾 Save Student</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ MODAL: View Student ══ -->
+      <div class="modal-backdrop" id="viewStudentModal">
+        <div class="modal">
+          <div class="modal-header">
+            <div class="modal-title">👁️ Student Profile</div>
+            <button class="modal-close" onclick="Modal.close('viewStudentModal')">✕</button>
+          </div>
+          <div class="modal-body" id="viewStudentBody"></div>
+          <div class="modal-footer">
+            <button class="btn btn-ghost" onclick="Modal.close('viewStudentModal')">Close</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── ATTENDANCE PAGE ── -->
+      <section class="page" id="page-attendance">
+
+        <!-- Controls Card -->
+        <div class="card" style="padding:var(--gap-lg)">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--gap-md)">
+            <div>
+              <div class="card-title">✅ Mark Attendance</div>
+              <div class="card-subtitle" id="attDateLabel">Today</div>
+            </div>
+            <div style="display:flex;gap:var(--gap-md);flex-wrap:wrap;align-items:center">
+              <input type="date" class="form-input" id="attDatePicker"
+                     style="width:auto;padding:9px 14px" />
+              <select class="form-select" id="attClassFilter"
+                      style="width:auto;padding:9px 36px 9px 14px;min-width:130px"></select>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <!-- Summary Chips -->
+          <div class="summary-chips">
+            <div class="chip chip-present">
+              <span>✅</span>
+              <span class="text-sm">Present</span>
+              <span class="chip-val" id="attSumPresent">0</span>
+            </div>
+            <div class="chip chip-absent">
+              <span>❌</span>
+              <span class="text-sm">Absent</span>
+              <span class="chip-val" id="attSumAbsent">0</span>
+            </div>
+            <div class="chip chip-late">
+              <span>⏰</span>
+              <span class="text-sm">Late</span>
+              <span class="chip-val" id="attSumLate">0</span>
+            </div>
+            <div class="chip chip-leave">
+              <span>🏖️</span>
+              <span class="text-sm">Leave</span>
+              <span class="chip-val" id="attSumLeave">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bulk Actions -->
+        <div class="att-action-bar" style="display:flex;gap:var(--gap-sm);flex-wrap:wrap">
+          <button class="btn btn-success" onclick="markAllPresent()">✅ Mark All Present</button>
+          <button class="btn btn-ghost"   onclick="clearAttendance()">🔄 Clear All</button>
+          <button class="btn btn-primary" id="saveAttBtn" onclick="saveAttendance()">💾 Save Attendance</button>
+        </div>
+
+        <!-- Legend -->
+        <div style="display:flex;gap:var(--gap-md);flex-wrap:wrap;
+             background:var(--bg-light);border:1px solid var(--border);
+             padding:var(--gap-sm) var(--gap-md)">
+          <span style="font-size:var(--fs-xs);color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:1px">Legend:</span>
+          <span class="badge badge-present">P = Present</span>
+          <span class="badge badge-absent">A = Absent</span>
+          <span class="badge badge-late">L = Late</span>
+          <span class="badge badge-leave">LV = Leave</span>
+        </div>
+
+        <!-- Student Attendance List -->
+        <div class="card" style="padding:var(--gap-md)">
+          <div class="card-header" style="margin-bottom:var(--gap-md)">
+            <div class="card-title">👥 Students</div>
+            <div style="font-size:var(--fs-xs);color:var(--text-muted)">Tap P / A / L / LV to mark</div>
+          </div>
+          <div id="attList" style="display:flex;flex-direction:column;gap:4px"></div>
+        </div>
+
+      </section>
+
+      <!-- ── REPORTS PAGE ── -->
+      <section class="page" id="page-reports">
+
+        <!-- Tab Bar -->
+        <div class="card" style="padding:var(--gap-md)">
+          <div class="tab-bar">
+            <button class="tab-btn active" data-tab="daily"   onclick="switchReportTab('daily')">📋 Daily</button>
+            <button class="tab-btn"        data-tab="weekly"  onclick="switchReportTab('weekly')">📅 Weekly</button>
+            <button class="tab-btn"        data-tab="monthly" onclick="switchReportTab('monthly')">🗓️ Monthly</button>
+            <button class="tab-btn"        data-tab="yearly"  onclick="switchReportTab('yearly')">📆 Yearly</button>
+          </div>
+        </div>
+
+        <!-- ── TAB: DAILY ── -->
+        <div class="tab-panel active" id="report-daily">
+
+          <div class="report-grid-2" style="display:grid;grid-template-columns:220px 1fr;gap:var(--gap-md);align-items:start">
+
+            <!-- Date picker + ring -->
+            <div class="card" style="min-width:220px">
+              <div class="card-title" style="margin-bottom:var(--gap-md)">📋 Daily Report</div>
+              <div class="form-group" style="margin-bottom:var(--gap-lg)">
+                <label class="form-label">Select Date</label>
+                <input type="date" class="form-input" id="reportDate" />
+              </div>
+              <div style="text-align:center;margin-bottom:var(--gap-md)">
+                <div style="font-size:var(--fs-sm);color:var(--text-muted);margin-bottom:var(--gap-sm)" id="rDailyDate">—</div>
+                <div class="progress-ring" id="dailyRing" style="margin:0 auto"></div>
+              </div>
+              <div class="divider"></div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--gap-sm)">
+                <div style="text-align:center;padding:var(--gap-sm);background:rgba(46,213,115,0.1);border-radius:var(--r-md)">
+                  <div style="font-size:var(--fs-lg);font-weight:800;color:var(--success)" id="rDailyPresent">0</div>
+                  <div style="font-size:var(--fs-xs);color:var(--text-muted)">Present</div>
+                </div>
+                <div style="text-align:center;padding:var(--gap-sm);background:rgba(255,71,87,0.1);border-radius:var(--r-md)">
+                  <div style="font-size:var(--fs-lg);font-weight:800;color:var(--danger)" id="rDailyAbsent">0</div>
+                  <div style="font-size:var(--fs-xs);color:var(--text-muted)">Absent</div>
+                </div>
+                <div style="text-align:center;padding:var(--gap-sm);background:rgba(255,165,2,0.1);border-radius:var(--r-md)">
+                  <div style="font-size:var(--fs-lg);font-weight:800;color:var(--warning)" id="rDailyLate">0</div>
+                  <div style="font-size:var(--fs-xs);color:var(--text-muted)">Late</div>
+                </div>
+                <div style="text-align:center;padding:var(--gap-sm);background:rgba(30,144,255,0.1);border-radius:var(--r-md)">
+                  <div style="font-size:var(--fs-lg);font-weight:800;color:var(--info)" id="rDailyLeave">0</div>
+                  <div style="font-size:var(--fs-xs);color:var(--text-muted)">Leave</div>
+                </div>
+              </div>
+              <div style="margin-top:var(--gap-md);text-align:center;font-size:var(--fs-xs);color:var(--text-muted)">
+                Total: <strong id="rDailyTotal" style="color:var(--text-primary)">0</strong> students
+              </div>
+            </div>
+
+            <!-- Daily table -->
+            <div class="card" style="padding:0;overflow:hidden">
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:var(--gap-lg)">
+                <div class="card-title">Student Status</div>
+                <div style="display:flex;gap:var(--gap-sm)">
+                  <button class="btn btn-ghost btn-sm" onclick="exportCSV('daily')">⬇️ CSV</button>
+                  <button class="btn btn-ghost btn-sm" onclick="printReport()">🖨️ Print</button>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>#</th><th>Student</th><th>Roll</th><th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dailyReportTable"></tbody>
+                </table>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- ── TAB: WEEKLY ── -->
+        <div class="tab-panel" id="report-weekly">
+          <div class="report-grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:var(--gap-md)">
+
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">📊 Present Count</div>
+                <div class="card-subtitle">This week by day</div>
+              </div>
+              <div id="weeklyReportChart"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">📈 Trend Lines</div>
+                <div class="card-subtitle">Present / Absent / Late</div>
+              </div>
+              <div id="weeklyLineChart"></div>
+              <div class="chart-legend">
+                <div class="legend-item"><div class="legend-dot" style="background:#2ed573"></div>Present</div>
+                <div class="legend-item"><div class="legend-dot" style="background:#ff4757"></div>Absent</div>
+                <div class="legend-item"><div class="legend-dot" style="background:#ffa502"></div>Late</div>
+              </div>
+            </div>
+
+          </div>
+
+          <div class="card" style="padding:0;overflow:hidden">
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:var(--gap-lg)">
+              <div class="card-title">📅 Weekly Breakdown</div>
+              <button class="btn btn-ghost btn-sm" onclick="printReport()">🖨️ Print</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Date</th><th>Present</th><th>Absent</th><th>Late</th><th>Leave</th><th>Rate</th></tr>
+                </thead>
+                <tbody id="weeklyReportTable"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── TAB: MONTHLY ── -->
+        <div class="tab-panel" id="report-monthly">
+
+          <!-- Controls -->
+          <div class="card" style="padding:var(--gap-lg)">
+            <div style="display:flex;align-items:center;gap:var(--gap-lg);flex-wrap:wrap">
+              <div class="form-group" style="flex:1;min-width:140px">
+                <label class="form-label">Year</label>
+                <select class="form-select" id="reportYear"></select>
+              </div>
+              <div class="form-group" style="flex:2;min-width:180px">
+                <label class="form-label">Month</label>
+                <select class="form-select" id="reportMonth"></select>
+              </div>
+              <div style="display:flex;gap:var(--gap-sm);margin-top:20px">
+                <button class="btn btn-ghost btn-sm" onclick="exportCSV('monthly')">⬇️ CSV</button>
+                <button class="btn btn-ghost btn-sm" onclick="printReport()">🖨️ Print</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="report-grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:var(--gap-md)">
+
+            <!-- Calendar -->
+            <div class="card">
+              <div class="card-title" style="margin-bottom:var(--gap-lg)">🗓️ Attendance Calendar</div>
+              <!-- Day headers -->
+              <div class="att-calendar" style="margin-bottom:var(--gap-sm)">
+                <div class="att-day-header">Sun</div>
+                <div class="att-day-header">Mon</div>
+                <div class="att-day-header">Tue</div>
+                <div class="att-day-header">Wed</div>
+                <div class="att-day-header">Thu</div>
+                <div class="att-day-header">Fri</div>
+                <div class="att-day-header">Sat</div>
+              </div>
+              <div class="att-calendar" id="monthCalendar"></div>
+              <div class="divider"></div>
+              <div style="display:flex;flex-wrap:wrap;gap:var(--gap-sm)">
+                <span class="badge badge-present">🟢 Good (≥75%)</span>
+                <span class="badge badge-absent">🔴 Poor (&lt;50%)</span>
+                <span class="badge badge-late">🟡 Average</span>
+              </div>
+            </div>
+
+            <!-- Monthly donut + totals -->
+            <div class="card">
+              <div class="card-title" style="margin-bottom:var(--gap-lg)">📊 Monthly Summary</div>
+              <div style="display:flex;justify-content:center;margin-bottom:var(--gap-lg)">
+                <div id="monthlyDonut" style="width:180px;height:180px"></div>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--gap-md)">
+                <div style="text-align:center;padding:var(--gap-md);background:rgba(46,213,115,0.1);border-radius:var(--r-lg)">
+                  <div style="font-size:var(--fs-xl);font-weight:800;color:var(--success)" id="mTotalPresent">0</div>
+                  <div style="font-size:var(--fs-xs);color:var(--text-muted)">Total Present</div>
+                </div>
+                <div style="text-align:center;padding:var(--gap-md);background:rgba(255,71,87,0.1);border-radius:var(--r-lg)">
+                  <div style="font-size:var(--fs-xl);font-weight:800;color:var(--danger)" id="mTotalAbsent">0</div>
+                  <div style="font-size:var(--fs-xs);color:var(--text-muted)">Total Absent</div>
+                </div>
+                <div style="text-align:center;padding:var(--gap-md);background:rgba(255,165,2,0.1);border-radius:var(--r-lg)">
+                  <div style="font-size:var(--fs-xl);font-weight:800;color:var(--warning)" id="mTotalLate">0</div>
+                  <div style="font-size:var(--fs-xs);color:var(--text-muted)">Total Late</div>
+                </div>
+                <div style="text-align:center;padding:var(--gap-md);background:rgba(30,144,255,0.1);border-radius:var(--r-lg)">
+                  <div style="font-size:var(--fs-xl);font-weight:800;color:var(--info)" id="mTotalLeave">0</div>
+                  <div style="font-size:var(--fs-xs);color:var(--text-muted)">Total Leave</div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- ── TAB: YEARLY ── -->
+        <div class="tab-panel" id="report-yearly">
+
+          <div class="card" style="padding:var(--gap-lg)">
+            <div style="display:flex;align-items:center;gap:var(--gap-lg);flex-wrap:wrap">
+              <div class="form-group" style="min-width:140px">
+                <label class="form-label">Year</label>
+                <select class="form-select" id="reportYearOnly"></select>
+              </div>
+              <div style="display:flex;gap:var(--gap-sm);margin-top:20px">
+                <button class="btn btn-ghost btn-sm" onclick="printReport()">🖨️ Print</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="report-grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:var(--gap-md)">
+
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">📊 Monthly Present</div>
+                <div class="card-subtitle">Full year overview</div>
+              </div>
+              <div id="yearlyBarChart"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">📈 Present vs Absent</div>
+                <div class="card-subtitle">Year trend</div>
+              </div>
+              <div id="yearlyLineChart"></div>
+              <div class="chart-legend">
+                <div class="legend-item"><div class="legend-dot" style="background:#2ed573"></div>Present</div>
+                <div class="legend-item"><div class="legend-dot" style="background:#ff4757"></div>Absent</div>
+              </div>
+            </div>
+
+          </div>
+
+          <div class="card" style="padding:0;overflow:hidden">
+            <div style="padding:var(--gap-lg)">
+              <div class="card-title">📆 Month-by-Month Breakdown</div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Month</th><th>Present</th><th>Absent</th><th>Attendance Rate</th></tr>
+                </thead>
+                <tbody id="yearlyReportTable"></tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- ── SETTINGS PAGE ── -->
+      <section class="page" id="page-settings">
+
+        <div class="report-grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:var(--gap-md)">
+
+          <!-- School Settings -->
+          <div class="card">
+            <div class="card-title" style="margin-bottom:var(--gap-lg)">🏫 School Settings</div>
+            <div class="form-grid" style="grid-template-columns:1fr">
+
+              <div class="form-group">
+                <label class="form-label">School / Institute Name</label>
+                <div class="input-wrap">
+                  <span class="input-icon">🏫</span>
+                  <input class="form-input" type="text" id="setSchoolName" placeholder="My School" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Default Class Name</label>
+                <div class="input-wrap">
+                  <span class="input-icon">📚</span>
+                  <input class="form-input" type="text" id="setClassName" placeholder="Class 1" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Teacher / Admin Name</label>
+                <div class="input-wrap">
+                  <span class="input-icon">👨🏫</span>
+                  <input class="form-input" type="text" id="setTeacherName" placeholder="Teacher Name" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Working Days</label>
+                <div id="workDaysWrap" style="display:flex;flex-wrap:wrap;gap:var(--gap-md);
+                     padding:var(--gap-md);background:var(--bg-input);border:1px solid var(--glass-border);
+                     border-radius:var(--r-md)"></div>
+              </div>
+
+            </div>
+            <div style="margin-top:var(--gap-lg)">
+              <button class="btn btn-primary w-full" onclick="saveSettings()">💾 Save Settings</button>
+            </div>
+          </div>
+
+          <!-- Class Manager -->
+          <div class="card">
+            <div class="card-title" style="margin-bottom:var(--gap-lg)">📚 Class Manager</div>
+
+            <div style="display:flex;gap:var(--gap-md);margin-bottom:var(--gap-lg)">
+              <input class="form-input" type="text" id="newClassName"
+                     placeholder="New class name…"
+                     onkeydown="if(event.key==='Enter')addClass()" />
+              <button class="btn btn-primary" onclick="addClass()" style="white-space:nowrap">➕ Add</button>
+            </div>
+
+            <div id="classList" style="display:flex;flex-direction:column;gap:var(--gap-sm)"></div>
+          </div>
+
+        </div>
+
+        <!-- Data Management -->
+        <div class="card">
+          <div class="card-title" style="margin-bottom:var(--gap-lg)">🗄️ Data Management</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--gap-lg)">
+
+            <!-- Export -->
+            <div style="padding:var(--gap-lg);background:var(--bg-card2);border:1px solid var(--glass-border);
+                 border-radius:var(--r-lg);display:flex;flex-direction:column;gap:var(--gap-md)">
+              <div style="font-size:32px">📤</div>
+              <div style="font-weight:700">Export Backup</div>
+              <div style="font-size:var(--fs-xs);color:var(--text-muted)">Download all data as a JSON backup file</div>
+              <button class="btn btn-ghost btn-sm" onclick="exportAllData()">⬇️ Export JSON</button>
+            </div>
+
+            <!-- Import -->
+            <div style="padding:var(--gap-lg);background:var(--bg-card2);border:1px solid var(--glass-border);
+                 border-radius:var(--r-lg);display:flex;flex-direction:column;gap:var(--gap-md)">
+              <div style="font-size:32px">📥</div>
+              <div style="font-weight:700">Import Backup</div>
+              <div style="font-size:var(--fs-xs);color:var(--text-muted)">Restore data from a JSON backup file</div>
+              <label class="btn btn-ghost btn-sm" style="cursor:pointer">
+                ⬆️ Import JSON
+                <input type="file" accept=".json" style="display:none" onchange="importData(event)" />
+              </label>
+            </div>
+
+            <!-- Storage Info -->
+            <div style="padding:var(--gap-lg);background:var(--bg-card2);border:1px solid var(--glass-border);
+                 border-radius:var(--r-lg);display:flex;flex-direction:column;gap:var(--gap-md)">
+              <div style="font-size:32px">💾</div>
+              <div style="font-weight:700">Storage Info</div>
+              <div style="font-size:var(--fs-xs);color:var(--text-muted)">
+                Students: <strong id="infoStudents" style="color:var(--primary-light)">—</strong><br/>
+                Records: <strong id="infoRecords" style="color:var(--accent2)">—</strong><br/>
+                Classes: <strong id="infoClasses" style="color:var(--accent3)">—</strong>
+              </div>
+              <button class="btn btn-ghost btn-sm" onclick="refreshStorageInfo()">🔄 Refresh</button>
+            </div>
+
+            <!-- Clear Data -->
+            <div style="padding:var(--gap-lg);background:rgba(255,71,87,0.05);
+                 border:1px solid rgba(255,71,87,0.2);border-radius:var(--r-lg);
+                 display:flex;flex-direction:column;gap:var(--gap-md)">
+              <div style="font-size:32px">⚠️</div>
+              <div style="font-weight:700;color:var(--danger)">Clear All Data</div>
+              <div style="font-size:var(--fs-xs);color:var(--text-muted)">Permanently delete all students and records</div>
+              <button class="btn btn-danger btn-sm" onclick="clearAllData()">🗑️ Clear Everything</button>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- App Info -->
+        <div class="card" style="text-align:center;padding:var(--gap-xl)">
+          <div style="font-size:48px;margin-bottom:var(--gap-md)">🎓</div>
+          <div style="font-size:var(--fs-lg);font-weight:800;margin-bottom:var(--gap-sm)">Student Attendance System</div>
+          <div style="font-size:var(--fs-sm);color:var(--text-muted);margin-bottom:var(--gap-lg)">
+            Version 1.0 · Offline PWA · Data stored locally on your device
+          </div>
+          <div style="display:flex;justify-content:center;gap:var(--gap-md);flex-wrap:wrap">
+            <span class="badge" style="background:rgba(46,213,115,0.15);color:var(--success);border:1px solid rgba(46,213,115,0.3)">✅ Works Offline</span>
+            <span class="badge" style="background:rgba(108,99,255,0.15);color:var(--primary-light);border:1px solid rgba(108,99,255,0.3)">📲 Installable</span>
+            <span class="badge" style="background:rgba(255,179,71,0.15);color:var(--accent3);border:1px solid rgba(255,179,71,0.3)">💾 Local Storage</span>
+            <span class="badge" style="background:rgba(30,144,255,0.15);color:var(--info);border:1px solid rgba(30,144,255,0.3)">📊 Reports</span>
+          </div>
+        </div>
+
+      </section>
+
+    </main><!-- end .page-content -->
+  </div><!-- end .main-content -->
+</div><!-- end #app -->
+
+<!-- ══════════════════════════════════════
+     GLOBAL MODALS
+══════════════════════════════════════ -->
+
+<!-- Confirm Dialog -->
+<div class="modal-backdrop" id="confirmModal">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-header">
+      <div class="modal-title" id="confirmTitle">Confirm</div>
+      <button class="modal-close" onclick="Confirm.no()">✕</button>
+    </div>
+    <div class="modal-body">
+      <p id="confirmMsg" style="color:var(--text-secondary);font-size:var(--fs-sm);line-height:1.7"></p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" id="confirmNo">Cancel</button>
+      <button class="btn btn-danger" id="confirmYes">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Scripts -->
+<script src="app.js"></script>
+
+<script>
+  // Storage info helper (inline — needs DOM)
+  function refreshStorageInfo() {
+    document.getElementById('infoStudents').textContent = Students.count() + ' students';
+    document.getElementById('infoRecords').textContent  = Attendance.getAll().length + ' records';
+    document.getElementById('infoClasses').textContent  = Classes.getAll().length + ' classes';
+  }
+
+  // Auto-refresh storage info when settings page opens
+  Router.register('settings', () => {
+    renderSettings();
+    refreshStorageInfo();
+  });
+</script>
+
+<!-- ══════════════════════════════════════
+     FOOTER
+══════════════════════════════════════ -->
+<footer class="app-footer">
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="footer-logo-circle">
+        <img src="icons/logo.png" alt="Logo" />
+      </div>
+      <div class="footer-info">
+        <div class="footer-name">Abid Mehmood</div>
+        <div class="footer-role">Web Designer &amp; Ethical Hacker</div>
+        <a class="footer-contact" href="tel:03029382306">📞 0302-9382306</a>
+      </div>
+    </div>
+    <div class="footer-copy">© 2025 Student Attendance System. All rights reserved.</div>
+  </div>
+</footer>
+
+</body>
+</html>
